@@ -1,0 +1,4 @@
+interface:
+  display_name: "2D Game Asset Generator"
+  short_description: "Build guided briefs and prompts for game-ready 2D assets."
+  default_prompt: "Use $generate-2d-game-assets-skill to create a game-ready 2D asset brief, prompt, and image."

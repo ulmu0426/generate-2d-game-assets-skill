@@ -1,0 +1,380 @@
+{
+  "version": "1.0.0",
+  "asset_type": "character",
+  "purpose": "Prevent character image generation from starting until required production and subject details are either provided by the user or explicitly delegated to defaults.",
+  "generation_gate": {
+    "rule": "For every distinct character, each question with required_for_generation set to true must have a user answer, be clearly inferable from the user's request, or be explicitly delegated by the user to defaults before the Asset Brief, Final Image Prompt, or image generation.",
+    "user_provided_brief_policy": {
+      "rule": "When the user provides a character brief, character sheet, spec, or detailed prose, treat that text as the source of truth and map it onto required fields. Do not ask the user to re-answer required fields that the brief already covers in natural language.",
+      "prompt_generation_decision": "After parsing the supplied brief, decide whether it is Ready, Needs small clarification, or Incomplete. Ready briefs go directly to the Asset Brief approval loop; Needs small clarification asks only missing critical fields; Incomplete continues with compact questionnaire batches.",
+      "skip_intermediate_choices": true,
+      "interpretation_required": true
+    },
+    "question_batching": {
+      "max_questions_per_turn": 4,
+      "max_visible_choices_per_question": 4,
+      "question_label_format": "Q1-Q4",
+      "choice_label_format": "A-D",
+      "template_reference": "references/question-turn-templates.md",
+      "grouping_rule": "Ask only one same-topic question group per turn whenever possible. If fewer than 4 missing questions remain in that group, ask those and wait instead of pulling unrelated fields from a later group.",
+      "turn_order_rule": "Start with the earliest question_group that still has missing required fields. Ask up to max_questions_per_turn missing questions from that group, then wait for the user's answer before continuing.",
+      "multi_character_rule": "For multiple characters, keep the total number of questions in the turn at 4 or fewer. Ask shared production questions first; for per-character groups, prefer one character at a time unless the same question can be answered for all characters without exceeding the limit.",
+      "answer_update_rule": "After each user answer, update all fields that were answered directly or incidentally, then skip those fields in later batches.",
+      "option_display_rule": "When a question has more than max_visible_choices_per_question choices, display only the 3 most relevant choices plus Custom. Do not list all choices.",
+      "numbering_rule": "Do not use numbered menu items for choices. Numbering is reserved for neither questions nor choices; use Q labels for questions and letter labels for choices.",
+      "anti_bypass_rule": "Do not merge many required fields into one compound question to bypass the max_questions_per_turn limit."
+    },
+    "not_generation_ready_examples": [
+      "strong lion beastman male character",
+      "beautiful cat beastwoman female character",
+      "two fantasy characters",
+      "cool warrior sprite"
+    ],
+    "allow_user_delegated_defaults": true,
+    "default_delegation_phrases": [
+      "default",
+      "use defaults",
+      "you choose",
+      "recommend it",
+      "surprise me"
+    ],
+    "multi_character_rule": "Ask shared production questions once, then collect per-character required fields for each character separately. Do not combine distinct characters into a single image unless the user requests a group composition."
+  },
+  "question_groups": [
+    {
+      "id": "shared_production",
+      "scope": "shared",
+      "title": "Production target",
+      "questions": [
+        {
+          "id": "game_context",
+          "prompt": "What game genre or world should these character assets fit?",
+          "answer_type": "short_text",
+          "required_for_generation": true,
+          "examples": [
+            "dark fantasy action RPG",
+            "mobile collectible RPG",
+            "side-scrolling beat 'em up"
+          ]
+        },
+        {
+          "id": "use_in_game",
+          "prompt": "How will the asset be used in game?",
+          "answer_type": "single_choice",
+          "required_for_generation": true,
+          "choices": [
+            "full-body character concept",
+            "standing dialogue sprite",
+            "combat unit sprite reference",
+            "portrait or bust",
+            "cut-in illustration",
+            "custom"
+          ]
+        },
+        {
+          "id": "visual_style",
+          "prompt": "Which visual style should be used?",
+          "answer_type": "single_choice",
+          "required_for_generation": true,
+          "choices": [
+            "2D anime fantasy RPG",
+            "semi-realistic painted fantasy",
+            "cartoon action RPG",
+            "pixel art",
+            "dark fantasy illustration",
+            "custom"
+          ]
+        },
+        {
+          "id": "camera_view",
+          "prompt": "Which camera/view and framing should the asset use?",
+          "answer_type": "single_choice",
+          "required_for_generation": true,
+          "choices": [
+            "full-body three-quarter front view",
+            "full-body front view",
+            "side-view game sprite",
+            "top-down or isometric",
+            "bust or portrait",
+            "custom"
+          ]
+        },
+        {
+          "id": "canvas_size",
+          "prompt": "What canvas or target size do you want?",
+          "answer_type": "single_choice",
+          "required_for_generation": true,
+          "choices": [
+            "1024x1024",
+            "1536x1536",
+            "1024x1536",
+            "512x512",
+            "custom"
+          ]
+        },
+        {
+          "id": "background",
+          "prompt": "What background should be used?",
+          "answer_type": "single_choice",
+          "required_for_generation": true,
+          "choices": [
+            "transparent or removable chroma-key",
+            "plain neutral backdrop",
+            "simple character sheet backdrop",
+            "full illustrated background",
+            "custom"
+          ]
+        },
+        {
+          "id": "output_count",
+          "prompt": "How many final images or variants are needed?",
+          "answer_type": "short_text",
+          "required_for_generation": true,
+          "examples": [
+            "one per character",
+            "three variants per character",
+            "front and back view for each"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "identity_and_body",
+      "scope": "per_character",
+      "title": "Identity and body",
+      "questions": [
+        {
+          "id": "character_label",
+          "prompt": "What short label or name should identify this character?",
+          "answer_type": "short_text",
+          "required_for_generation": true,
+          "examples": [
+            "Lion beastman male",
+            "Cat beastwoman female"
+          ]
+        },
+        {
+          "id": "species_and_gender",
+          "prompt": "What species, ancestry, and gender presentation should be shown?",
+          "answer_type": "short_text",
+          "required_for_generation": true,
+          "examples": [
+            "male lion beastman with humanoid torso and leonine head",
+            "female cat beastwoman with mostly human face, cat ears, tail, and subtle feline features"
+          ]
+        },
+        {
+          "id": "role_class",
+          "prompt": "What role, class, job, or combat function should the character read as?",
+          "answer_type": "single_choice",
+          "required_for_generation": true,
+          "choices": [
+            "warrior",
+            "guardian or tank",
+            "rogue or assassin",
+            "mage or caster",
+            "ranger",
+            "healer or support",
+            "noble or commander",
+            "civilian or vendor",
+            "boss",
+            "custom"
+          ]
+        },
+        {
+          "id": "age_impression",
+          "prompt": "What age impression should the character have?",
+          "answer_type": "single_choice",
+          "required_for_generation": true,
+          "choices": [
+            "young adult",
+            "adult",
+            "mature adult",
+            "elder",
+            "ageless fantasy being",
+            "custom"
+          ]
+        },
+        {
+          "id": "height_build_proportions",
+          "prompt": "What height, build, and body proportions should define the character?",
+          "answer_type": "short_text",
+          "required_for_generation": true,
+          "examples": [
+            "about 210 cm, very broad shoulders, massive arms, heavy chest, heroic proportions",
+            "about 170 cm, tall and slender, agile waist, long legs, elegant proportions"
+          ]
+        },
+        {
+          "id": "silhouette_keywords",
+          "prompt": "Which silhouette keywords should guide the shape language?",
+          "answer_type": "multi_choice_or_short_text",
+          "required_for_generation": true,
+          "choices": [
+            "massive",
+            "broad",
+            "sharp",
+            "agile",
+            "elegant",
+            "compact",
+            "regal",
+            "wild",
+            "armored",
+            "flowing",
+            "custom"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "face_palette_personality",
+      "scope": "per_character",
+      "title": "Face, palette, and personality",
+      "questions": [
+        {
+          "id": "head_face_fur_traits",
+          "prompt": "What head, face, fur, ears, mane, tail, or animal traits must be visible?",
+          "answer_type": "short_text",
+          "required_for_generation": true,
+          "examples": [
+            "large golden mane, square muzzle, scar over one cheek, lion ears, thick tail tuft",
+            "soft cat ears, long tail, small fangs, subtle whisker marks, sleek short fur"
+          ]
+        },
+        {
+          "id": "eyes_expression",
+          "prompt": "What eye color, eye shape, and expression should the character have?",
+          "answer_type": "short_text",
+          "required_for_generation": true,
+          "examples": [
+            "amber sharp eyes, stern protective expression",
+            "emerald almond eyes, calm confident smile"
+          ]
+        },
+        {
+          "id": "personality_read",
+          "prompt": "What personality should be readable at first glance?",
+          "answer_type": "short_text",
+          "required_for_generation": true,
+          "examples": [
+            "disciplined veteran protector",
+            "graceful charismatic duelist"
+          ]
+        },
+        {
+          "id": "theme_colors",
+          "prompt": "What theme colors or palette should dominate?",
+          "answer_type": "short_text",
+          "required_for_generation": true,
+          "examples": [
+            "gold, deep red, dark leather, bronze metal",
+            "ivory, teal, black silk, silver accents"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "costume_equipment_pose",
+      "scope": "per_character",
+      "title": "Costume, equipment, and pose",
+      "questions": [
+        {
+          "id": "outfit_armor",
+          "prompt": "What outfit, armor, or clothing should the character wear?",
+          "answer_type": "short_text",
+          "required_for_generation": true,
+          "examples": [
+            "heavy gladiator-inspired leather and plate armor with fur mantle",
+            "sleek fantasy duelist outfit with fitted jacket, high boots, and light armor plates"
+          ]
+        },
+        {
+          "id": "weapons_equipment",
+          "prompt": "What weapons, tools, accessories, or signature props should appear? Say none if there should be none.",
+          "answer_type": "short_text",
+          "required_for_generation": true,
+          "examples": [
+            "huge two-handed axe and round lion crest shield",
+            "thin rapier, ribbon charm, small belt pouch"
+          ]
+        },
+        {
+          "id": "pose_action",
+          "prompt": "What pose or action should be used?",
+          "answer_type": "single_choice",
+          "required_for_generation": true,
+          "choices": [
+            "neutral character-sheet standing pose",
+            "battle-ready stance",
+            "walking or idle sprite pose",
+            "weapon raised attack pose",
+            "elegant confident pose",
+            "custom"
+          ]
+        },
+        {
+          "id": "must_include",
+          "prompt": "What details are mandatory and must not be omitted?",
+          "answer_type": "short_text",
+          "required_for_generation": true,
+          "examples": [
+            "visible full body, mane, heavy armor, axe, tail",
+            "cat ears, long tail, rapier, teal accents, no cropped feet"
+          ]
+        },
+        {
+          "id": "must_avoid",
+          "prompt": "What should be avoided?",
+          "answer_type": "short_text",
+          "required_for_generation": true,
+          "examples": [
+            "no extra characters, no text, no watermark, no cropped limbs, no busy background"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "optional_references",
+      "scope": "shared_or_per_character",
+      "title": "Optional references",
+      "questions": [
+        {
+          "id": "reference_images",
+          "prompt": "Are there reference images, existing character sheets, or style references to follow?",
+          "answer_type": "short_text",
+          "required_for_generation": false
+        },
+        {
+          "id": "revision_priority",
+          "prompt": "If the first generation is imperfect, what should be protected most during revisions: identity, outfit, pose, palette, or game-readability?",
+          "answer_type": "single_choice",
+          "required_for_generation": false,
+          "choices": [
+            "identity",
+            "outfit",
+            "pose",
+            "palette",
+            "game-readability",
+            "custom"
+          ]
+        }
+      ]
+    }
+  ],
+  "brief_mapping": {
+    "Category": "Character / Playable Character, NPC / Portrait, Enemy / Monster, or another selected character category",
+    "Subtype": "visual_style or selected taxonomy subtype",
+    "Game context": "game_context",
+    "Use in game": "use_in_game",
+    "Camera/view": "camera_view",
+    "Style": "visual_style",
+    "Canvas/size": "canvas_size",
+    "Background": "background",
+    "Required content": "per-character character sheets plus must_include",
+    "Palette/materials": "theme_colors, outfit_armor, weapons_equipment",
+    "Avoid": "must_avoid",
+    "Output count": "output_count",
+    "Master/reference plan": "Use single-master regeneration for same-character multi-output sets; no master reference flow for unrelated one-off characters.",
+    "Defaults applied": "required fields explicitly delegated to defaults and non-critical defaults"
+  }
+}
