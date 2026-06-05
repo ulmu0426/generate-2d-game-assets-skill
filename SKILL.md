@@ -12,9 +12,10 @@ Guide users from a broad game-art request to a production-ready asset brief, fin
 - Use the user's language for menus, questions, briefs, and final reports.
 - If the request is broad, present a compact `A`-`D` asset menu before generating anything.
 - If the user provides an asset brief, character sheet, spec sheet, prompt draft, or structured requirements, parse that first and skip menus/questions for fields already covered by the brief.
+- If the user asks for recommendation mode (`추천모드`, `추천대로`, `알아서 추천`, `대략적인 얘기만`, `recommend it`, or equivalent), fill missing production and subject fields with concrete recommended defaults instead of asking non-blocking questions.
 - Treat a request as generation-ready only when the asset type, production use, output constraints, and all required subject details for that asset type are known.
 - For character assets, never treat species, gender, and a few adjectives as enough detail. Before generating, read `references/character-questionnaire.json` and collect every `required_for_generation` field for each distinct character unless the user already provided it.
-- Do not invent required character details such as role/class, height/build, silhouette, eyes, theme colors, outfit, equipment, pose, or personality. If the user explicitly delegates a required field to defaults, record that as a user-approved default in the brief.
+- Do not invent required character details such as role/class, height/build, silhouette, eyes, theme colors, outfit, equipment, pose, or personality unless recommendation mode is active or the user explicitly delegates defaults. Record every recommended or delegated required field in the brief.
 - Ask at most 4 answer fields in one assistant turn. Keep those questions within the same topic group whenever possible, and continue the questionnaire over multiple turns.
 - Before asking grouped questions, read `references/question-turn-templates.md` and follow its `Q1`-`Q4` question format.
 - For multiple-choice questions, show at most 4 visible choices including `Custom`. Use option letters (`A`, `B`, `C`, `D`) instead of numbered options.
@@ -44,12 +45,13 @@ Guide users from a broad game-art request to a production-ready asset brief, fin
    - Read `references/questionnaire.md`.
    - Read `references/question-turn-templates.md` before asking any grouped questionnaire turn.
    - For character assets, also read `references/character-questionnaire.json` and use it as the source of truth for required questions.
+   - If recommendation mode is active, read `references/recommendation-mode.md`, fill all missing non-blocking fields with recommended defaults, and skip the questionnaire turn unless a true blocker remains.
    - For user-provided briefs, ask only missing critical fields that block prompt generation. Do not ask intermediate choice questions for fields already stated or clearly implied by the brief.
    - Ask the questionnaire in compact groups of at most 4 answer fields per turn. Use the batching and display policy from `character-questionnaire.json` when present.
    - For multiple characters, ask shared production questions once, then ask per-character questions separately without exceeding 4 total questions in the turn.
    - After each user reply, update the known fields, skip anything the user already answered incidentally, then ask the next missing same-topic batch.
    - Do not advance to the `Asset Brief`, final prompt, or image generation while any required generation field is missing.
-   - Use defaults only for unanswered non-critical fields or for required fields the user explicitly delegates to defaults.
+   - Use defaults only for unanswered non-critical fields, for required fields the user explicitly delegates to defaults, or for missing fields filled through recommendation mode.
 3. Create and approve the `Asset Brief`.
    - Include the selected category, subtype, game context, view, style, size, background, content requirements, avoid list, and output count.
    - For animation, include state names, direction count, frame count, loop behavior, and sheet grid.
@@ -124,6 +126,18 @@ When the user supplies a brief, character sheet, spec, or detailed requirements:
 - Do not ask style, view, size, background, role, outfit, color, pose, or avoid-list questions again if the user already supplied those details in the brief.
 - If the user says the brief is final and asks to proceed, still show the interpreted `Asset Brief` once for approval unless they explicitly requested prompt-only conversion without review.
 
+## Recommendation Mode
+
+Recommendation mode lets a user provide only rough creative direction and have the skill choose the remaining production details.
+
+- Activate it when the user says `추천모드`, `추천대로`, `알아서 추천`, `대략적인 얘기만`, `recommend it`, `use recommended defaults`, or equivalent.
+- Read `references/recommendation-mode.md`.
+- Treat recommendation mode as explicit delegation for every missing `required_for_generation` field that can be safely chosen.
+- Fill missing fields with concrete, production-ready recommendations; do not leave vague placeholders such as "fantasy style" or "cool outfit".
+- Ask the user only for a true blocker: no usable subject/category seed at all, required reference image not supplied, explicit engine-import values that cannot be safely chosen, credentialed/paid/CLI fallback paths, destructive overwrite, or a user-marked non-inferable choice.
+- Produce the completed `Asset Brief` and mark recommended fields in `Defaults applied` or `Defaults/Inferences`.
+- Stop at the normal `Asset Brief` approval loop. Do not generate prompts or images until the user approves the recommended brief.
+
 ## Prompt Dispatch Worker Flow
 
 After the approved brief is converted into final prompts:
@@ -158,6 +172,7 @@ For each distinct character:
 
 - Use `references/character-questionnaire.json` to determine which fields are already answered and which are still missing.
 - Ask all missing `required_for_generation` fields before writing the final prompt, but collect them through multiple turns when more than 4 fields are missing.
+- In recommendation mode, missing required character fields are filled from `references/recommendation-mode.md` instead of being asked one by one, unless a true blocker remains.
 - In each question turn, ask only the next missing same-topic batch. Do not dump the full remaining questionnaire.
 - Format each question turn with `references/question-turn-templates.md`. Use `Q1`-`Q4` for answer fields and `A`-`D` for choices.
 - Allow the user to answer "default" or "you choose" for any required field, but treat that as explicit delegation and show the chosen default in `Defaults applied`.
@@ -175,6 +190,7 @@ For each distinct character:
 
 - `references/asset-taxonomy.md`: category and subtype menus.
 - `references/brief-intake-template.md`: parse and confirm user-provided briefs before prompt generation.
+- `references/recommendation-mode.md`: fill missing asset and character fields with recommended defaults when the user requests recommendation mode.
 - `references/questionnaire.md`: common and asset-specific advanced questions.
 - `references/question-turn-templates.md`: compact user-facing templates for questionnaire turns.
 - `references/character-questionnaire.json`: required character-generation questionnaire and generation gate.

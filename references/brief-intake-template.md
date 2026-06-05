@@ -10,6 +10,7 @@ Use this when the user provides an asset brief, character sheet, spec sheet, str
 - Preserve user wording for identity, costume, palette, pose, constraints, and avoid-list details.
 - If a field is not stated but is clearly implied, record it as `Inferred from brief`.
 - If a required field is missing and not clearly implied, ask only that missing field.
+- If recommendation mode is active, fill missing non-blocking fields from `recommendation-mode.md` instead of asking, then show the interpreted brief for approval.
 - Ask at most 4 missing critical fields at a time using the `Q1`-`Q4` format from `question-turn-templates.md`.
 
 ## Readiness Decision

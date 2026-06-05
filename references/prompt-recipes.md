@@ -60,7 +60,7 @@ Avoid: <user avoid list>
 
 ## Character / Playable Character
 
-Use only details from the completed character brief. Do not add unasked role/class, height/build, outfit, equipment, colors, facial traits, or pose details just to make the prompt richer; ask the missing required character questions first unless the user explicitly delegated those fields to defaults.
+Use only details from the completed character brief. Do not add unasked role/class, height/build, outfit, equipment, colors, facial traits, or pose details just to make the prompt richer; ask the missing required character questions first unless the user explicitly delegated those fields to defaults or recommendation mode filled them and the user approved the brief.
 
 ```text
 Create a game-ready 2D character asset.

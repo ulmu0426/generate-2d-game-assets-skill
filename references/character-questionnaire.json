@@ -10,6 +10,18 @@
       "skip_intermediate_choices": true,
       "interpretation_required": true
     },
+    "recommendation_mode_policy": {
+      "activation_phrases": [
+        "추천모드",
+        "추천대로",
+        "알아서 추천",
+        "대략적인 얘기만",
+        "recommend it",
+        "use recommended defaults"
+      ],
+      "rule": "When recommendation mode is active, missing required_for_generation fields are treated as explicitly delegated to recommended defaults if the request contains at least one usable creative seed. Fill the fields from references/recommendation-mode.md, record the choices in Defaults applied, then show the Asset Brief for approval.",
+      "ask_only_true_blockers": true
+    },
     "question_batching": {
       "max_questions_per_turn": 4,
       "max_visible_choices_per_question": 4,
@@ -34,6 +46,10 @@
     "default_delegation_phrases": [
       "default",
       "use defaults",
+      "추천모드",
+      "추천대로",
+      "알아서 추천",
+      "대략적인 얘기만",
       "you choose",
       "recommend it",
       "surprise me"
@@ -375,6 +391,6 @@
     "Avoid": "must_avoid",
     "Output count": "output_count",
     "Master/reference plan": "Use single-master regeneration for same-character multi-output sets; no master reference flow for unrelated one-off characters.",
-    "Defaults applied": "required fields explicitly delegated to defaults and non-critical defaults"
+    "Defaults applied": "required fields explicitly delegated to defaults, recommendation-mode choices, and non-critical defaults"
   }
 }

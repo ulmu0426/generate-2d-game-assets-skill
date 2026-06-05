@@ -6,6 +6,7 @@ Use this to collect enough production data for a strong first generation. Ask on
 
 - For broad requests, ask in this order: category, subtype, style/view, then output constraints.
 - If the user provides a brief, spec sheet, character sheet, or prompt draft, parse it with `references/brief-intake-template.md` before asking menus or questionnaire questions.
+- If the user requests recommendation mode (`추천모드`, `추천대로`, `알아서 추천`, `대략적인 얘기만`, or equivalent), read `references/recommendation-mode.md` and fill missing non-blocking fields with recommended defaults instead of asking questionnaire questions.
 - For specific requests, skip known fields and ask only for missing critical details.
 - For character assets, `references/character-questionnaire.json` is the source of truth. All fields with `required_for_generation: true` must be answered, clearly inferable from the user's request, or explicitly delegated to defaults before any `Asset Brief`, final prompt, or image generation.
 - Keep each turn compact: ask at most 4 answer fields, group related questions, and provide defaults only where defaults are allowed.
@@ -17,6 +18,7 @@ Use this to collect enough production data for a strong first generation. Ask on
 - Do not ask intermediate choices for style, view, output, subject, palette, pose, or avoid-list fields already supplied by a user-provided brief.
 - If the user says "custom," ask for a one-sentence custom description and continue with the closest matching category.
 - If the user wants speed, ask only required fields and apply defaults.
+- If the user wants recommendation mode, do not ask required fields one by one; treat missing required fields as delegated to recommended defaults unless `recommendation-mode.md` marks them as true blockers.
 - If the user wants control, ask the advanced fields below.
 
 ## Universal Fields
